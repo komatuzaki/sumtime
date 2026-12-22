@@ -1,0 +1,63 @@
+#!/usr/bin/python3
+# SPDX-FileCopyrightText: 2026 komatuzaki
+# SPDX-License-Identifier: BSD-3-Clause
+
+import sys
+
+
+def parse_time(line: str) -> int:
+    """HH:MM または HH:MM:SS を秒数に変換する。"""
+    parts = line.split(":")
+    if len(parts) not in (2, 3):
+        raise ValueError(f"Invalid format: {line}")
+
+    try:
+        nums = [int(p) for p in parts]
+    except ValueError as e:
+        raise ValueError(f"Non-integer value: {line}") from e
+
+    if any(n < 0 for n in nums):
+        raise ValueError(f"Negative value: {line}")
+
+    if len(nums) == 2:
+        hours, minutes = nums
+        if minutes >= 60:
+            raise ValueError(f"Minutes out of range: {line}")
+        return hours * 3600 + minutes * 60
+
+    hours, minutes, seconds = nums
+    if minutes >= 60 or seconds >= 60:
+        raise ValueError(f"Minutes or seconds out of range: {line}")
+    return hours * 3600 + minutes * 60 + seconds
+
+
+def format_time(total_seconds: int, include_seconds: bool) -> str:
+    """合計秒数を HH:MM または HH:MM:SS 形式に整形する。"""
+    hours, rem = divmod(total_seconds, 3600)
+    minutes, seconds = divmod(rem, 60)
+    if include_seconds:
+        return f"{hours}:{minutes:02d}:{seconds:02d}"
+    return f"{hours}:{minutes:02d}"
+
+
+def main() -> None:
+    total_seconds = 0
+    include_seconds = False
+
+    for raw_line in sys.stdin:
+        line = raw_line.strip()
+        if not line:
+            continue
+        if line.count(":") == 2:
+            include_seconds = True
+        try:
+            total_seconds += parse_time(line)
+        except ValueError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(1)
+
+    print(format_time(total_seconds, include_seconds))
+
+
+if __name__ == "__main__":
+    main()
